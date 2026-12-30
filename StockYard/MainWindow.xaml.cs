@@ -159,16 +159,7 @@ namespace LibVLCSharpLg
         private Dictionary<string, string> dicCarmerZxPileModel = new Dictionary<string, string> { { "1", "SpJkIOT" } };
 
         public OpcClient opcClient;
-        private OpcClient opcClientD2;//2号堆取料机
-        private OpcClient opcClientD3;//3号堆取料机
-        private OpcClient opcClientD4;//4号堆取料机
-        private OpcClient opcClientD5;//5号堆取料机
-
         public string opcUrl;
-        private string opcUrlD2;
-        private string opcUrlD3;
-        private string opcUrlD4;
-        private string opcUrlD5;
 
         public MainWindow()
         {
@@ -177,14 +168,6 @@ namespace LibVLCSharpLg
             try
             {
                 this.opcUrl = ConfigurationManager.AppSettings["Electric"] ?? "";
-                this.opcUrlD2 = ConfigurationManager.AppSettings["MoveStacker2"].ToString();
-                this.opcUrlD3 = ConfigurationManager.AppSettings["MoveStacker3"].ToString();
-                this.opcUrlD4 = ConfigurationManager.AppSettings["MoveStacker4"].ToString();
-                this.opcUrlD5 = ConfigurationManager.AppSettings["MoveStacker5"].ToString();
-                this.opcClientD2 = new OpcClient(this.opcUrlD2);
-                this.opcClientD3 = new OpcClient(this.opcUrlD3);
-                this.opcClientD4 = new OpcClient(this.opcUrlD4);
-                this.opcClientD5 = new OpcClient(this.opcUrlD5);
 
                 // 加载持久化设置（项目名称 / 默认启动 Tab / 流地址 / 宫格布局）
                 _videoSettings = VideoSettings.Load();
@@ -1966,9 +1949,11 @@ namespace LibVLCSharpLg
             var match = Regex.Match(input ?? string.Empty, @"\d+");
             if (match.Success)
             {
-                return int.Parse(match.Value);
+                int value;
+                if (int.TryParse(match.Value, out value)) return value;
             }
-            throw new ArgumentException("输入字符串中未找到数字部分");
+            // 自定义模板 Tab 名称可能不含数字，返回 0 表示无对应大机编号，避免切换 Tab 时抛异常
+            return 0;
         }
 
         /// <summary>

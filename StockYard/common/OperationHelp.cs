@@ -43,6 +43,15 @@ namespace LibVLCSharpLg.common
             }
 
             var window = new HelpWindow(sectionKey);
+            try
+            {
+                var projectName = VideoSettings.Load().ProjectName;
+                if (!string.IsNullOrWhiteSpace(projectName))
+                {
+                    window.Title = "操作说明 · " + projectName;
+                }
+            }
+            catch { }
             if (owner != null)
             {
                 window.Owner = owner;

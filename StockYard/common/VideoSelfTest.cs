@@ -64,6 +64,7 @@ namespace LibVLCSharpLg.common
             Check("项目名称与 Tab 名称可修改并持久化（默认名称与标题同步）", TestProjectAndTabNameEditing);
             Check("动态 Tab 页面数量（4→6→8→3）生成、地址初始化与持久化", TestDynamicTabCount);
             Check("设置登录密码验证：默认 Stock@2026 与 App.config 实时同步", TestSettingsPasswordGate);
+            Check("动态衔接：直接应用 Tab 数量、动态大机点位与自定义 Tab 编号兜底", TestDynamicIntegration);
 
             Log(string.Format("=== 自测完成：通过 {0}，失败 {1} ===", _passed, _failed));
             var reportPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "selftest_result.txt");
@@ -1195,6 +1196,56 @@ namespace LibVLCSharpLg.common
             Assert(typeof(AppPassword).GetMethod("TryShowLogin") != null &&
                    typeof(PasswordDialog).GetProperty("IsAuthenticated") != null,
                 "设置登录弹窗入口缺失");
+        }
+
+        private static void TestDynamicIntegration()
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+
+            // 1) 设置窗口仅改数量与名称、直接点「应用」也必须生效
+            var settings = VideoSettings.CreateDefault();
+            var window = new SettingsWindow(settings, settings.DefaultTab);
+            var countBox = (System.Windows.Controls.TextBox)typeof(SettingsWindow)
+                .GetField("TabCountBox", flags).GetValue(window);
+            var projectBox = (System.Windows.Controls.TextBox)typeof(SettingsWindow)
+                .GetField("ProjectNameBox", flags).GetValue(window);
+            var headerBox = (System.Windows.Controls.TextBox)typeof(SettingsWindow)
+                .GetField("TabHeaderBox", flags).GetValue(window);
+            countBox.Text = "6";
+            projectBox.Text = "动态衔接测试项目";
+            headerBox.Text = "自定义1号大机";
+            var commit = typeof(SettingsWindow).GetMethod("CommitGeneralFields", flags);
+            Assert(commit != null && (bool)commit.Invoke(window, null), "设置窗口提交失败");
+            var working = (VideoSettings)typeof(SettingsWindow).GetField("_working", flags).GetValue(window);
+            Assert(working.Tabs.Count == 6, "直接点应用未采用修改后的 Tab 数量");
+            Assert(working.ProjectName == "动态衔接测试项目", "直接点应用未采用修改后的项目名称");
+            Assert(working.Tabs[0].Header == "自定义1号大机", "直接点应用未采用修改后的 Tab 名称");
+            window.Close();
+
+            // 2) 调度器按 App.config 中 MoveStacker{n} 动态扩展大机点位（支持 6/8 台等）
+            System.Configuration.ConfigurationManager.AppSettings.Set("MoveStacker6", "KeyDynamicTest");
+            try
+            {
+                var scheduler = new CameraSchedulerService();
+                var urls = (Dictionary<string, string>)typeof(CameraSchedulerService)
+                    .GetField("_machineOpcUrls", flags).GetValue(scheduler);
+                var wzTags = (Dictionary<string, string>)typeof(CameraSchedulerService)
+                    .GetField("_tagAddressReclaimerDqWzList", flags).GetValue(scheduler);
+                Assert(urls.ContainsKey("6") && urls["6"] == "KeyDynamicTest" &&
+                       wzTags.ContainsKey("6") && wzTags["6"] == "dldqlj6DqZxWz",
+                    "调度器未动态识别新增大机 MoveStacker6");
+            }
+            finally
+            {
+                System.Configuration.ConfigurationManager.AppSettings.Set("MoveStacker6", null);
+            }
+
+            // 3) 自定义 TabKey 不含数字时不应在切换 Tab 时抛异常
+            var extract = typeof(MainWindow).GetMethod("ExtractNumber",
+                flags | BindingFlags.Static);
+            Assert(extract != null && (int)extract.Invoke(null, new object[] { "CustomKey" }) == 0 &&
+                   (int)extract.Invoke(null, new object[] { "DjSpZxDQ8" }) == 8,
+                "Tab 编号解析未做兼容兜底");
         }
     }
 }

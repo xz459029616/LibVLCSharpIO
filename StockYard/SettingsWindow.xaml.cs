@@ -526,8 +526,23 @@ namespace LibVLCSharpLg
             if (currentTab != null && !string.IsNullOrWhiteSpace(tabHeader)) currentTab.Header = tabHeader;
 
             var defaultIndex = DefaultTabCombo.SelectedIndex;
-            _working.DefaultTab = defaultIndex >= 0 && defaultIndex < _working.Tabs.Count
+            var defaultKey = defaultIndex >= 0 && defaultIndex < _working.Tabs.Count
                 ? _working.Tabs[defaultIndex].Key
+                : _working.DefaultTab;
+
+            // 直接在数量框修改并点「应用」时同样生效，无需先点「生成 Tab 页面」
+            int requestedTabCount;
+            if (int.TryParse(TabCountBox.Text, out requestedTabCount) &&
+                requestedTabCount >= 1 && requestedTabCount <= VideoSettings.MaxTabCount &&
+                requestedTabCount != _working.Tabs.Count)
+            {
+                _working.SetTabCount(requestedTabCount);
+                var keptIndex = _working.Tabs.FindIndex(t => t.Key == defaultKey);
+                DefaultTabCombo.SelectedIndex = keptIndex >= 0 ? keptIndex : 0;
+            }
+
+            _working.DefaultTab = defaultKey != null && _working.Tabs.Any(t => t.Key == defaultKey)
+                ? defaultKey
                 : _working.Tabs[0].Key;
 
             _working.LayoutMode = SelectedLayoutMode();

@@ -30,7 +30,7 @@ MSBuild StockYard\LibVLCSharpLg.csproj /p:Configuration=Debug /p:Platform=AnyCPU
 StockYard\bin\Debug\LibVLCSharpIOT.exe
 ```
 
-无界面完整自测（25 项，含播放、故障隔离、配置持久化、中控平台与长稳检查）：
+无界面完整自测（29 项，含播放、故障隔离、配置持久化、动态名称与 Tab 数量、密码验证、中控平台与长稳检查）：
 
 ```bat
 StockYard\bin\Debug\LibVLCSharpIOT.exe --selftest

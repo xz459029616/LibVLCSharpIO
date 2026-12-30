@@ -14,14 +14,10 @@ namespace LibVLCSharpLg.common
         private readonly List<CameraInfo> _allCameras;
         private readonly Dictionary<string, string> _tagAddressReclaimerDqWzList;
         private readonly Dictionary<string, string> _tagAddressReclaimerDqJdList;
+        private readonly Dictionary<string, string> _machineOpcUrls;
         private readonly Dictionary<string, CameraRangeStatus> _machineRangeStatus;
 
         public OpcClient opcClient;
-        private OpcClient opcClientD2;
-        private OpcClient opcClientD3;
-        private OpcClient opcClientD4;
-        private OpcClient opcClientD5;
-
         public string opcUrl;
 
         /// <summary>最近一次成功读取到的大机走行位置（米），供分段动态流解析使用；未获取时为 -1</summary>
@@ -29,11 +25,6 @@ namespace LibVLCSharpLg.common
 
         /// <summary>摄像头清单不再写死在程序内，统一由设置中的流媒体信息动态提供</summary>
         public IReadOnlyList<CameraInfo> AllCameras { get { return _allCameras; } }
-
-        private string opcUrlD2;
-        private string opcUrlD3;
-        private string opcUrlD4;
-        private string opcUrlD5;
 
         private static Logger logger = LogManager.GetCurrentClassLogger();
         private static DateTime _lastStatusWarn = DateTime.MinValue;
@@ -53,31 +44,29 @@ namespace LibVLCSharpLg.common
             _machineRangeStatus = new Dictionary<string, CameraRangeStatus>();
 
             this.opcUrl = ConfigurationManager.AppSettings["Electric"] ?? "";
-            this.opcUrlD2 = ConfigurationManager.AppSettings["MoveStacker2"]?.ToString() ?? "";
-            this.opcUrlD3 = ConfigurationManager.AppSettings["MoveStacker3"]?.ToString() ?? "";
-            this.opcUrlD4 = ConfigurationManager.AppSettings["MoveStacker4"]?.ToString() ?? "";
-            this.opcUrlD5 = ConfigurationManager.AppSettings["MoveStacker5"]?.ToString() ?? "";
+            _machineOpcUrls = new Dictionary<string, string>();
 
-            this.opcClientD2 = new OpcClient(this.opcUrlD2);
-            this.opcClientD3 = new OpcClient(this.opcUrlD3);
-            this.opcClientD4 = new OpcClient(this.opcUrlD4);
-            this.opcClientD5 = new OpcClient(this.opcUrlD5);
-
-            _tagAddressReclaimerDqWzList = new Dictionary<string, string>
+            // 默认保留 2~5 号点位名，并按 App.config 中实际配置的 MoveStacker{n} 动态扩展大机
+            _tagAddressReclaimerDqWzList = new Dictionary<string, string>();
+            _tagAddressReclaimerDqJdList = new Dictionary<string, string>();
+            for (int n = 2; n <= 5; n++)
             {
-                { "2", "dldqlj2DqZxWz" },
-                { "3", "dldqlj3DqZxWz" },
-                { "4", "dldqlj4DqZxWz" },
-                { "5", "dldqlj5DqZxWz" }
-            };
-
-            _tagAddressReclaimerDqJdList = new Dictionary<string, string>
+                var id = n.ToString();
+                _tagAddressReclaimerDqWzList[id] = "dldqlj" + n + "DqZxWz";
+                _tagAddressReclaimerDqJdList[id] = "dldqlj" + n + "DqHzJd";
+                _machineOpcUrls[id] = ConfigurationManager.AppSettings["MoveStacker" + n] ?? "";
+            }
+            var keys = ConfigurationManager.AppSettings.AllKeys ?? new string[0];
+            foreach (var key in keys)
             {
-                { "2", "dldqlj2DqHzJd" },
-                { "3", "dldqlj3DqHzJd" },
-                { "4", "dldqlj4DqHzJd" },
-                { "5", "dldqlj5DqHzJd" }
-            };
+                if (string.IsNullOrWhiteSpace(key) || !key.StartsWith("MoveStacker", StringComparison.OrdinalIgnoreCase)) continue;
+                int n;
+                if (!int.TryParse(key.Substring("MoveStacker".Length), out n) || n < 2 || n > 32) continue;
+                var id = n.ToString();
+                _machineOpcUrls[id] = ConfigurationManager.AppSettings[key] ?? "";
+                _tagAddressReclaimerDqWzList[id] = "dldqlj" + n + "DqZxWz";
+                _tagAddressReclaimerDqJdList[id] = "dldqlj" + n + "DqHzJd";
+            }
         }
 
         /// <summary>
@@ -292,63 +281,27 @@ namespace LibVLCSharpLg.common
         {
             try
             {
-                var positionValue = string.Empty;
-                var angleValue = string.Empty;
-
-                string positionKey = "";
-                if (_tagAddressReclaimerDqWzList.ContainsKey(machineId))
+                string prefix;
+                if (_tagAddressReclaimerDqWzList.ContainsKey(machineId) &&
+                    _machineOpcUrls.TryGetValue(machineId, out prefix))
                 {
-                    positionKey = _tagAddressReclaimerDqWzList[machineId];
+                    var positionKey = _tagAddressReclaimerDqWzList[machineId];
+                    var angleKey = _tagAddressReclaimerDqJdList.ContainsKey(machineId)
+                        ? _tagAddressReclaimerDqJdList[machineId] : string.Empty;
+                    var positionValue = RedisString.Get(prefix + positionKey);
+                    var angleValue = string.IsNullOrEmpty(angleKey)
+                        ? string.Empty : RedisString.Get(prefix + angleKey);
 
-                    if (machineId == "2")
+                    if (double.TryParse(positionValue, out double position) &&
+                        double.TryParse(angleValue, out double angle))
                     {
-                        positionValue = RedisString.Get(this.opcUrlD2 + positionKey);
-                    }
-                    else if (machineId == "3")
-                    {
-                        positionValue = RedisString.Get(this.opcUrlD3 + positionKey);
-                    }
-                    else if (machineId == "4")
-                    {
-                        positionValue = RedisString.Get(this.opcUrlD4 + positionKey);
-                    }
-                    else
-                    {
-                        positionValue = RedisString.Get(this.opcUrlD5 + positionKey);
-                    }
-
-                    string angleKey = "";
-                    if (_tagAddressReclaimerDqJdList.ContainsKey(machineId))
-                    {
-                        angleKey = _tagAddressReclaimerDqJdList[machineId];
-                        if (machineId == "2")
+                        return new ReclaimerStatus
                         {
-                            angleValue = RedisString.Get(this.opcUrlD2 + angleKey);
-                        }
-                        else if (machineId == "3")
-                        {
-                            angleValue = RedisString.Get(this.opcUrlD3 + angleKey);
-                        }
-                        else if (machineId == "4")
-                        {
-                            angleValue = RedisString.Get(this.opcUrlD4 + angleKey);
-                        }
-                        else
-                        {
-                            angleValue = RedisString.Get(this.opcUrlD5 + angleKey);
-                        }
-
-                        if (double.TryParse(positionValue, out double position) &&
-                            double.TryParse(angleValue, out double angle))
-                        {
-                            return new ReclaimerStatus
-                            {
-                                MachineId = machineId,
-                                CurrentPosition = position,
-                                CurrentAngle = angle,
-                                UpdateTime = DateTime.Now
-                            };
-                        }
+                            MachineId = machineId,
+                            CurrentPosition = position,
+                            CurrentAngle = angle,
+                            UpdateTime = DateTime.Now
+                        };
                     }
 
                     WarnStatusThrottled($"无法获取大机{machineId}的位置或角度数据");
