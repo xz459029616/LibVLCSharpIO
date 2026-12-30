@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "WPF 视频联动 · 运行 (F5)",
+      "type": "node-terminal",
+      "request": "launch",
+      "preLaunchTask": "build-wpf-debug",
+      "command": "${workspaceFolder}/StockYard/bin/Debug/LibVLCSharpIOT.exe",
+      "cwd": "${workspaceFolder}/StockYard/bin/Debug"
+    },
+    {
+      "name": "WPF 视频联动 · 调试 (等待 VS 附加断点)",
+      "type": "node-terminal",
+      "request": "launch",
+      "preLaunchTask": "build-wpf-debug",
+      "command": "${workspaceFolder}/StockYard/bin/Debug/LibVLCSharpIOT.exe --wait-for-debugger",
+      "cwd": "${workspaceFolder}/StockYard/bin/Debug"
+    },
+    {
+      "name": "WPF 视频联动 · 完整自测 (--selftest)",
+      "type": "node-terminal",
+      "request": "launch",
+      "preLaunchTask": "build-wpf-debug",
+      "command": "${workspaceFolder}/StockYard/bin/Debug/LibVLCSharpIOT.exe --selftest",
+      "cwd": "${workspaceFolder}/StockYard/bin/Debug"
+    }
+  ]
+}

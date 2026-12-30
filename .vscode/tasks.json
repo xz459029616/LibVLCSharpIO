@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build-wpf-debug",
+      "detail": "MSBuild 编译 WPF 视频联动 (Debug|AnyCPU)",
+      "type": "process",
+      "command": "D:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\MSBuild\\Current\\Bin\\MSBuild.exe",
+      "args": [
+        "${workspaceFolder}\\StockYard\\LibVLCSharpLg.csproj",
+        "/p:Configuration=Debug",
+        "/p:Platform=AnyCPU",
+        "/v:minimal",
+        "/nologo",
+        "/m"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "run-wpf-selftest",
+      "detail": "运行完整自测（24 项，含设置设备名称↔流地址、按大机动态候选、逐台厂商/多选撤回/暗色风格/无缝切换、操作说明入口与长周期稳定性）",
+      "type": "process",
+      "command": "${workspaceFolder}\\StockYard\\bin\\Debug\\LibVLCSharpIOT.exe",
+      "args": ["--selftest"],
+      "dependsOn": "build-wpf-debug",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Root>
+  <!--大机-->
+  <!-- 2#堆取料机 -->
+  <ScraperReclaimer id="堆取料机2">
+    <CurrentPosition>LGLC_B_150012.PLC.</CurrentPosition>
+  </ScraperReclaimer>
+  <!-- 3#堆取料机 -->
+  <ScraperReclaimer id="堆取料机3">
+    <CurrentPosition>LGLC_B_150013.PLC.</CurrentPosition>
+  </ScraperReclaimer>
+  <!-- 4#堆取料机 -->
+  <ScraperReclaimer id="堆取料机4">
+    <CurrentPosition>LGLC_B_150014.PLC.</CurrentPosition>
+  </ScraperReclaimer>
+  <!-- 5#堆取料机 -->
+  <ScraperReclaimer id="堆取料机5">
+    <CurrentPosition>LGLC_B_150015.PLC.</CurrentPosition>
+  </ScraperReclaimer>
+
+  <!--料仓-->
+  <!-- 料仓相关检测 -->
+  <StockStacker id="料仓">
+    <CurrentPosition>LGLC_B_40021.PLC.</CurrentPosition>
+  </StockStacker>
+
+  <!-- 1#翻车机 -->
+  <Tippler id="翻车机1">
+    <CurrentPosition>LGLC_150011.PLC.</CurrentPosition>
+  </Tippler>
+  <!-- 2#翻车机 -->
+  <Tippler id="翻车机2">
+    <CurrentPosition>LGLC_150012.PLC.</CurrentPosition>
+  </Tippler>
+
+  <!-- 料流检测 -->
+  <Detector id="料流检测">
+    <CurrentPosition>LGLC_150012.PLC.</CurrentPosition>
+  </Detector>
+
+  <!-- 皮带检测 L133 L132 L131 503 -->
+  <BiltDetection id="皮带检测">
+    <CurrentPosition>LGLC_B_40011.PLC.</CurrentPosition>
+  </BiltDetection>
+
+  <!-- 电气楼 -->
+  <Electric id="电气楼">
+    <CurrentPosition>LGLC_B_40011.PLC.</CurrentPosition>
+  </Electric>
+
+</Root>

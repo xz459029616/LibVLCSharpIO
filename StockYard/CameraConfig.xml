@@ -1,0 +1,247 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CameraConfigurations>
+  <!-- 视频流服务器配置 -->
+  <RTSPConfiguration>
+    <ServerIP>10.30.31.13</ServerIP>
+    <Port>9090</Port>
+    <Username>system</Username>
+    <Password>Admin@123</Password>
+    <BasePath>/dss/monitor/param</BasePath>
+    <Substream>1</Substream>
+    <Protocol>rtsp</Protocol>
+    <NetworkCaching>150</NetworkCaching>
+  </RTSPConfiguration>
+
+  <!-- 堆取料机摄像头配置 -->
+  <Machines>
+    <!-- 2#堆取料机 -->
+    <Machine id="DjSpZxDQ2" name="2#堆取料机">
+      <MainCamera>
+        <CameraID>1000004%2448</CameraID>
+        <Name>2#堆取料机主摄像头</Name>
+      </MainCamera>
+      <FixedCameras>
+        <Camera position="1">
+          <CameraID>1000013%240</CameraID>
+          <Name>2#司机室全景球机</Name>
+          <Description>司机室全景监控</Description>
+        </Camera>
+        <Camera position="2">
+          <CameraID>1000013%243</CameraID>
+          <Name>2#斗轮上摄像机（旧）</Name>
+          <Description>斗轮上方监控</Description>
+        </Camera>
+        <Camera position="3">
+          <CameraID>1000013%244</CameraID>
+          <Name>2#斗轮下摄像机（右）</Name>
+          <Description>斗轮下方右侧监控</Description>
+        </Camera>
+        <Camera position="4">
+          <CameraID>1000013%245</CameraID>
+          <Name>2#悬臂皮带摄像机</Name>
+          <Description>悬臂皮带监控</Description>
+        </Camera>
+        <Camera position="5">
+          <CameraID>1000013%248</CameraID>
+          <Name>2#电缆卷筒摄像机</Name>
+          <Description>电缆卷筒监控</Description>
+        </Camera>
+        <Camera position="6">
+          <CameraID>1000013%2410</CameraID>
+          <Name>2#地面出料口摄像机</Name>
+          <Description>地面出料口监控</Description>
+        </Camera>
+        <Camera position="7">
+          <CameraID>1000013%2413</CameraID>
+          <Name>2#尾车皮带摄像机</Name>
+          <Description>尾车皮带监控</Description>
+        </Camera>
+        <Camera position="8">
+          <CameraID>1000013%2415</CameraID>
+          <Name>2#尾车落料口摄像机</Name>
+          <Description>尾车落料口监控</Description>
+        </Camera>
+        <Camera position="9">
+          <CameraID>1000004%2449</CameraID>
+          <Name>2#-司机室全景摄像机（左）</Name>
+          <Description>司机室左侧全景</Description>
+        </Camera>
+        <Camera position="10">
+          <CameraID>1000004%2450</CameraID>
+          <Name>2#-回转摄像机</Name>
+          <Description>回转机构监控</Description>
+        </Camera>
+      </FixedCameras>
+    </Machine>
+
+    <!-- 3#堆取料机 -->
+    <Machine id="DjSpZxDQ3" name="3#堆取料机">
+      <MainCamera>
+        <CameraID>1000004%2451</CameraID>
+        <Name>3#堆取料机主摄像头</Name>
+      </MainCamera>
+      <FixedCameras>
+        <Camera position="1">
+          <CameraID>1000014%243</CameraID>
+          <Name>3#悬臂皮带摄像机</Name>
+        </Camera>
+        <Camera position="2">
+          <CameraID>1000014%244</CameraID>
+          <Name>3#斗轮下摄像机（右）</Name>
+        </Camera>
+        <Camera position="3">
+          <CameraID>1000014%245</CameraID>
+          <Name>3#司机室全景摄像机（右）</Name>
+        </Camera>
+        <Camera position="4">
+          <CameraID>1000014%246</CameraID>
+          <Name>3#后行走摄像机</Name>
+        </Camera>
+        <Camera position="5">
+          <CameraID>1000014%248</CameraID>
+          <Name>3#电缆卷筒摄像机</Name>
+        </Camera>
+        <Camera position="6">
+          <CameraID>1000014%2410</CameraID>
+          <Name>3#尾车下料口摄像机</Name>
+        </Camera>
+        <Camera position="7">
+          <CameraID>1000014%2411</CameraID>
+          <Name>3#回转摄像机</Name>
+        </Camera>
+        <Camera position="8">
+          <CameraID>1000014%2413</CameraID>
+          <Name>3#来料皮带摄像机</Name>
+        </Camera>
+        <Camera position="9">
+          <CameraID>1000014%2414</CameraID>
+          <Name>3#-斗轮上摄像机</Name>
+        </Camera>
+        <Camera position="10">
+          <CameraID>1000004%2452</CameraID>
+          <Name>3#-司机室全景摄像机（左）</Name>
+        </Camera>
+      </FixedCameras>
+    </Machine>
+
+    <!-- 4#堆取料机 -->
+    <Machine id="DjSpZxDQ4" name="4#堆取料机">
+      <MainCamera>
+        <CameraID>1000004%2445</CameraID>
+        <Name>4#堆取料机主摄像头</Name>
+      </MainCamera>
+      <FixedCameras>
+        <Camera position="1">
+          <CameraID>1000015%241</CameraID>
+          <Name>4#悬臂皮带摄像机</Name>
+        </Camera>
+        <Camera position="2">
+          <CameraID>1000015%242</CameraID>
+          <Name>4#来料皮带摄像机</Name>
+        </Camera>
+        <Camera position="3">
+          <CameraID>1000015%244</CameraID>
+          <Name>4#司机室全景摄像头（右）</Name>
+        </Camera>
+        <Camera position="4">
+          <CameraID>1000015%245</CameraID>
+          <Name>4#电缆卷筒摄像机</Name>
+        </Camera>
+        <Camera position="5">
+          <CameraID>1000015%246</CameraID>
+          <Name>4#尾车下料口</Name>
+        </Camera>
+        <Camera position="6">
+          <CameraID>1000015%247</CameraID>
+          <Name>4#左前行走摄像机</Name>
+        </Camera>
+        <Camera position="7">
+          <CameraID>1000004%2447</CameraID>
+          <Name>4#-回转摄像机</Name>
+        </Camera>
+        <Camera position="8">
+          <CameraID>1000015%2410</CameraID>
+          <Name>4#地面出料口摄像机</Name>
+        </Camera>
+        <Camera position="9">
+          <CameraID>1000015%243</CameraID>
+          <Name>4#斗轮下摄像机（右）</Name>
+        </Camera>
+        <Camera position="10">
+          <CameraID>1000004%2446</CameraID>
+          <Name>4#斗轮上摄像机</Name>
+        </Camera>
+      </FixedCameras>
+    </Machine>
+
+    <!-- 5#堆取料机 -->
+    <Machine id="DjSpZxDQ5" name="5#堆取料机">
+      <MainCamera>
+        <CameraID>1000031%242</CameraID>
+        <Name>5#堆取料机主摄像头</Name>
+      </MainCamera>
+      <FixedCameras>
+        <Camera position="1">
+          <CameraID>1000031%246</CameraID>
+          <Name>5#悬臂皮带摄像机</Name>
+        </Camera>
+        <Camera position="2">
+          <CameraID>1000031%243</CameraID>
+          <Name>5#电缆卷筒摄像机</Name>
+        </Camera>
+        <Camera position="3">
+          <CameraID>1000031%241</CameraID>
+          <Name>5#尾车落料口摄像机</Name>
+        </Camera>
+        <Camera position="4">
+          <CameraID>1000031%240</CameraID>
+          <Name>5#地面皮带轨道摄像机</Name>
+        </Camera>
+        <Camera position="5">
+          <CameraID>1000004%2440</CameraID>
+          <Name>5#尾车下料口摄像机</Name>
+        </Camera>
+        <Camera position="6">
+          <CameraID>1000004%2430</CameraID>
+          <Name>5#司机室全景</Name>
+        </Camera>
+        <Camera position="7">
+          <CameraID>1000004%240</CameraID>
+          <Name>13转1胶带机头部</Name>
+        </Camera>
+        <Camera position="8">
+          <CameraID>1000004%2442</CameraID>
+          <Name>5#斗轮上方摄像机</Name>
+        </Camera>
+        <Camera position="9">
+          <CameraID>1000004%2443</CameraID>
+          <Name>5#回转摄像机</Name>
+        </Camera>
+        <Camera position="10">
+          <CameraID>1000004%241</CameraID>
+          <Name>13转1机尾尾部</Name>
+        </Camera>
+      </FixedCameras>
+    </Machine>
+  </Machines>
+
+  <!-- 视频播放配置 -->
+  <VideoConfiguration>
+    <NetworkCaching>300</NetworkCaching>
+    <FrameBufferSize>500000</FrameBufferSize>
+    <DecoderThreads>8</DecoderThreads>
+    <HardwareDecoder>dxva2</HardwareDecoder>
+    <OutputType>direct3d11</OutputType>
+    <EnableAudio>false</EnableAudio>
+    <EnableStats>false</EnableStats>
+  </VideoConfiguration>
+
+  <!-- 应用配置 -->
+  <ApplicationConfig>
+    <DefaultTab>DjSpZxDQ2</DefaultTab>
+    <AutoSwitchEnabled>true</AutoSwitchEnabled>
+    <SwitchDelay>3000</SwitchDelay>
+    <MaxMemoryMB>2048</MaxMemoryMB>
+    <LogLevel>Info</LogLevel>
+  </ApplicationConfig>
+</CameraConfigurations>
