@@ -1,9 +1,7 @@
-﻿using ServiceStack.Redis;
+﻿using NLog;
+using ServiceStack.Redis;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Threading;
 
 namespace StockYard.common
 {
@@ -14,9 +12,11 @@ namespace StockYard.common
     {
         private static readonly object SyncRoot = new object();
         private static IRedisClient _core;
+        private static DateTime _lastErrorLog = DateTime.MinValue;
+        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
         /// <summary>
-        /// 进程共享的 Redis 客户端；延迟创建，避免离线时静态构造失败导致永久 TypeInitializationException
+        /// 兼容旧代码的共享客户端；长稳运行建议改用 Execute，避免多线程共用同一连接
         /// </summary>
         public static IRedisClient Core
         {
@@ -33,13 +33,54 @@ namespace StockYard.common
             }
         }
 
+        /// <summary>
+        /// 线程安全执行 Redis 命令：每次从连接池取独立客户端并归还，
+        /// 避免多线程共用连接导致协议错乱或单个损坏连接永久污染进程。
+        /// </summary>
+        public static T Execute<T>(Func<IRedisClient, T> command)
+        {
+            if (command == null) throw new ArgumentNullException("command");
+            IRedisClient client = null;
+            try
+            {
+                client = RedisManager.GetClient();
+                return command(client);
+            }
+            catch (Exception ex)
+            {
+                // Redis 离线或网络抖动时节流告警，防止每 8 秒刷屏写满日志磁盘
+                var now = DateTime.UtcNow;
+                if ((now - _lastErrorLog).TotalSeconds >= 60)
+                {
+                    _lastErrorLog = now;
+                    logger.Warn("Redis 访问失败（已降级，网络恢复后自动重试）: " + ex.Message);
+                }
+                throw;
+            }
+            finally
+            {
+                try { client?.Dispose(); } catch { }
+            }
+        }
+
+        /// <summary>无返回值的线程安全命令</summary>
+        public static void Execute(Action<IRedisClient> command)
+        {
+            if (command == null) throw new ArgumentNullException("command");
+            Execute<object>(client =>
+            {
+                command(client);
+                return null;
+            });
+        }
+
         public static void ReleaseCore()
         {
             lock (SyncRoot)
             {
                 if (_core != null)
                 {
-                    _core.Dispose();
+                    try { _core.Dispose(); } catch { }
                     _core = null;
                 }
             }
@@ -59,14 +100,14 @@ namespace StockYard.common
         /// </summary>
         public void Save()
         {
-            Core.Save();
+            Execute(client => { client.Save(); return true; });
         }
         /// <summary>
         /// 异步保存数据DB文件到硬盘
         /// </summary>
         public void SaveAsync()
         {
-            Core.SaveAsync();
+            Execute(client => { client.SaveAsync(); return true; });
         }
     }
 }

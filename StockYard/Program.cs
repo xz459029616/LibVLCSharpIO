@@ -38,7 +38,7 @@ namespace LibVLCSharpLg
                 Debugger.Break();
             }
 
-            var app = new App(); // WPF 的 Application 实例
+            var app = new LibVLCSharpIOT.App(); // WPF 的 Application 实例（含单实例、心跳与全局异常兜底）
             app.InitializeComponent();
             app.Run();
         }

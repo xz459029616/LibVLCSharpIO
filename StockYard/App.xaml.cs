@@ -15,8 +15,14 @@ namespace LibVLCSharpIOT
         private const string AppMutex = "Global\\VideoLinkApp_InstanceMutex";
         private const string HeartbeatMutex = "Global\\VideoLinkApp_Heartbeat";
         private Mutex _appMutex;
+        private static Mutex _heartbeatMutex;
         private Timer _heartbeatTimer;
-        private readonly int _processId = Process.GetCurrentProcess().Id;
+        private static readonly int _safeProcessId = GetCurrentProcessId();
+
+        private static int GetCurrentProcessId()
+        {
+            using (var proc = Process.GetCurrentProcess()) return proc.Id;
+        }
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
         protected override void OnStartup(StartupEventArgs e)
@@ -39,6 +45,10 @@ namespace LibVLCSharpIOT
             // 3. 清理历史心跳文件并初始化心跳
             CleanupStaleHeartbeatFiles();
             StartHeartbeat();
+
+            // 4. 显式创建主窗口（App.xaml 已移除 StartupUri，避免重复实例仍弹出窗口）
+            var main = new LibVLCSharpLg.MainWindow();
+            main.Show();
         }
 
         private static string SafeLogDirectory()
@@ -60,8 +70,16 @@ namespace LibVLCSharpIOT
             try
             {
                 logger.Error($"{category}: {exception}");
-                var file = Path.Combine(SafeLogDirectory(), $"crash_{DateTime.Now:yyyyMMdd_HHmmss}.log");
-                File.AppendAllText(file, $"{category}: {exception}\nPID: {Process.GetCurrentProcess().Id}\n");
+                var dir = SafeLogDirectory();
+                var file = Path.Combine(dir, $"crash_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.log");
+                File.AppendAllText(file, $"{category}: {exception}\nPID: {_safeProcessId}\n");
+                // 限制崩溃日志数量，避免长期异常时写满磁盘
+                var crashFiles = Directory.EnumerateFiles(dir, "crash_*.log")
+                    .OrderByDescending(File.GetLastWriteTimeUtc).Skip(20).ToList();
+                foreach (var old in crashFiles)
+                {
+                    try { File.Delete(old); } catch { }
+                }
             }
             catch
             {
@@ -112,22 +130,26 @@ namespace LibVLCSharpIOT
 
         private void StartHeartbeat()
         {
+            // 复用一个命名互斥体，避免每 10 秒反复创建/销毁内核句柄
+            try { _heartbeatMutex = new Mutex(false, HeartbeatMutex); } catch { _heartbeatMutex = null; }
             _heartbeatTimer = new Timer(_ =>
             {
                 try
                 {
-                    using (var mutex = new Mutex(false, HeartbeatMutex))
+                    if (_heartbeatMutex == null || !_heartbeatMutex.WaitOne(1000)) return;
+                    try
                     {
-                        if (mutex.WaitOne(1000))
-                        {
-                            string heartbeatFile = Path.Combine(
-                                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                                "VideoLinkMonitor",
-                                $"heartbeat_{_processId}.txt");
+                        string heartbeatFile = Path.Combine(
+                            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                            "VideoLinkMonitor",
+                            $"heartbeat_{_safeProcessId}.txt");
 
-                            Directory.CreateDirectory(Path.GetDirectoryName(heartbeatFile));
-                            File.WriteAllText(heartbeatFile, DateTime.UtcNow.ToString("O"));
-                        }
+                        Directory.CreateDirectory(Path.GetDirectoryName(heartbeatFile));
+                        File.WriteAllText(heartbeatFile, DateTime.UtcNow.ToString("O"));
+                    }
+                    finally
+                    {
+                        try { _heartbeatMutex.ReleaseMutex(); } catch { }
                     }
                 }
                 catch { /* 静默失败 */ }
@@ -137,6 +159,7 @@ namespace LibVLCSharpIOT
         protected override void OnExit(ExitEventArgs e)
         {
             _heartbeatTimer?.Dispose();
+            try { _heartbeatMutex?.Dispose(); } catch { }
             try
             {
                 if (_appMutex != null)

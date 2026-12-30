@@ -29,6 +29,7 @@ namespace LibVLCSharpLg
         private bool _suppressSelectionChanged;
         private bool _previewRunning;
         private string _autoLoginError;
+        private PtzAction? _activePtzAction;
         private int SpeedValue = 4;
         private const int MinSpeed = 1;
         private const int MaxSpeed = 8;
@@ -38,6 +39,29 @@ namespace LibVLCSharpLg
             InitializeComponent();
             this.TopMost = true;
             this.Load += new EventHandler(RealPlayAndPTZ_Load);
+            // 鼠标移出按钮时也要发送停止命令，防止球机一直转动不停
+            var ptzButtons = new[]
+            {
+                new { Btn = topleft_button, Action = PtzAction.UpLeft },
+                new { Btn = top_button, Action = PtzAction.Up },
+                new { Btn = topright_button, Action = PtzAction.UpRight },
+                new { Btn = left_button, Action = PtzAction.Left },
+                new { Btn = right_button, Action = PtzAction.Right },
+                new { Btn = bottomleft_button, Action = PtzAction.DownLeft },
+                new { Btn = bottom_button, Action = PtzAction.Down },
+                new { Btn = bottomright_button, Action = PtzAction.DownRight },
+                new { Btn = zoomadd_button, Action = PtzAction.ZoomIn },
+                new { Btn = zoomdec_button, Action = PtzAction.ZoomOut },
+                new { Btn = focusadd_button, Action = PtzAction.FocusNear },
+                new { Btn = focusdec_button, Action = PtzAction.FocusFar },
+                new { Btn = apertureadd_button, Action = PtzAction.IrisOpen },
+                new { Btn = aperturedec_button, Action = PtzAction.IrisClose }
+            };
+            foreach (var entry in ptzButtons)
+            {
+                var action = entry.Action;
+                entry.Btn.MouseLeave += (s, e) => SendPtz(action, true);
+            }
         }
 
         private void RealPlayAndPTZ_Load(object sender, EventArgs e)
@@ -597,6 +621,8 @@ namespace LibVLCSharpLg
         private void LogoutCurrent()
         {
             _previewRunning = false;
+            // 切换球机或关闭窗口前若正按住方向键，先发送停止命令，避免摄像头持续旋转
+            StopActivePtz();
             if (_controller == null) return;
             try { _controller.Dispose(); } catch { }
             _controller = null;
@@ -643,10 +669,25 @@ namespace LibVLCSharpLg
             SpeedValue = PtzCommandMapper.NormalizeSpeed(step_comboBox.SelectedIndex + 1);
         }
 
+        private void StopActivePtz()
+        {
+            var active = _activePtzAction;
+            _activePtzAction = null;
+            if (active.HasValue) SendPtz(active.Value, true);
+        }
+
         private void SendPtz(PtzAction action, bool stop)
         {
             try
             {
+                if (stop)
+                {
+                    if (_activePtzAction == action) _activePtzAction = null;
+                }
+                else
+                {
+                    _activePtzAction = action;
+                }
                 if (_controller == null || !_controller.IsLoggedIn || _currentAuth == null) return;
                 var ok = _controller.SendPtz(action, _currentAuth, SpeedValue, stop);
                 if (!ok && !stop)

@@ -36,6 +36,17 @@ namespace LibVLCSharpLg.common
         private string opcUrlD5;
 
         private static Logger logger = LogManager.GetCurrentClassLogger();
+        private static DateTime _lastStatusWarn = DateTime.MinValue;
+
+        private static void WarnStatusThrottled(string message)
+        {
+            // 长稳运行：Redis 离线时避免每 8 秒写一条告警刷满日志磁盘
+            if ((DateTime.UtcNow - _lastStatusWarn).TotalSeconds >= 60)
+            {
+                _lastStatusWarn = DateTime.UtcNow;
+                logger.Warn(message);
+            }
+        }
         public CameraSchedulerService()
         {
             _allCameras = new List<CameraInfo>();
@@ -81,7 +92,7 @@ namespace LibVLCSharpLg.common
 
                 if (status == null || !status.IsValid())
                 {
-                    logger.Warn($"无法获取大机{machineId}的状态");
+                    WarnStatusThrottled($"无法获取大机{machineId}的状态");
                     return Task.FromResult(new List<CameraInfo>());
                 }
 
@@ -90,7 +101,7 @@ namespace LibVLCSharpLg.common
                 // 检查是否需要更新
                 if (!forceUpdate && !NeedsCameraUpdate(machineId, status.CurrentPosition))
                 {
-                    logger.Info($"大机{machineId}仍在原区间范围内({status.CurrentPosition})，跳过摄像头更新");
+                    logger.Debug($"大机{machineId}仍在原区间范围内({status.CurrentPosition})，跳过摄像头更新");
                     return Task.FromResult<List<CameraInfo>>(null); // 返回null表示不需要更新
                 }
 
@@ -340,7 +351,7 @@ namespace LibVLCSharpLg.common
                         }
                     }
 
-                    logger.Warn($"无法获取大机{machineId}的位置或角度数据");
+                    WarnStatusThrottled($"无法获取大机{machineId}的位置或角度数据");
                 }
                 return null;
             }

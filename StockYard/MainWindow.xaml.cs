@@ -89,9 +89,10 @@ namespace LibVLCSharpLg
 
         // 添加视频状态监控相关字段
         private DispatcherTimer _videoHealthMonitorTimer;
-        private readonly Dictionary<string, DateTime> _lastVideoUpdateTime = new Dictionary<string, DateTime>();
-        private readonly Dictionary<string, int> _consecutiveFailures = new Dictionary<string, int>();
-        private readonly Dictionary<string, DateTime> _isolatedAt = new Dictionary<string, DateTime>();
+        // VLC 解码线程与 WPF UI 线程会并发读写这些状态，必须使用线程安全集合，否则长期运行可能破坏 Dictionary 内部结构
+        private readonly ConcurrentDictionary<string, DateTime> _lastVideoUpdateTime = new ConcurrentDictionary<string, DateTime>();
+        private readonly ConcurrentDictionary<string, int> _consecutiveFailures = new ConcurrentDictionary<string, int>();
+        private readonly ConcurrentDictionary<string, DateTime> _isolatedAt = new ConcurrentDictionary<string, DateTime>();
         private const int MAX_RETRY_COUNT = 3; // 单路视频连续失败达到阈值后仅隔离该路，不无限重启
         private const int HEALTH_CHECK_INTERVAL = 5000; // 5秒检查一次
         private const int HEALTH_CHECK_TICKS_PER_REPROBE = 12; // 每约 60 秒对已隔离视频做一次低开销重连探测
@@ -451,7 +452,7 @@ namespace LibVLCSharpLg
                     var videoItems = currentTab.VideoItems;
 
                     // 检查视频项数量（主视频 + 副视频）
-                    logger.Info($"当前Tab视频项数量: {videoItems.Count}");
+                    logger.Debug($"当前Tab视频项数量: {videoItems.Count}");
 
                     if (!currentTab.VideosLoaded || videoItems.Count < 2)
                     {
@@ -486,7 +487,7 @@ namespace LibVLCSharpLg
                         }
                     }
 
-                    logger.Info($"动态摄像头更新完成: {string.Join(", ", optimalCameras.Select(c => c.DrawingNumber))}");
+                    logger.Debug($"动态摄像头更新完成: {string.Join(", ", optimalCameras.Select(c => c.DrawingNumber))}");
                 }
             }
             catch (Exception ex)
@@ -1081,9 +1082,9 @@ namespace LibVLCSharpLg
                             // 先递增播放代次，使排队中的 PlayAsync 自动放弃，避免操作已释放的播放器
                             Interlocked.Increment(ref videoItem.PlayGeneration);
                             var key = VideoKey(videoItem);
-                            _lastVideoUpdateTime.Remove(key);
-                            _consecutiveFailures.Remove(key);
-                            _isolatedAt.Remove(key);
+                            _lastVideoUpdateTime.TryRemove(key, out _);
+                            _consecutiveFailures.TryRemove(key, out _);
+                            _isolatedAt.TryRemove(key, out _);
                         }
 
                         foreach (var player in tabItem.Players)
@@ -1308,8 +1309,8 @@ namespace LibVLCSharpLg
         private void ResetVideoFailure(VideoItem item)
         {
             var key = VideoKey(item);
-            _consecutiveFailures.Remove(key);
-            _isolatedAt.Remove(key);
+            _consecutiveFailures.TryRemove(key, out _);
+            _isolatedAt.TryRemove(key, out _);
             _lastVideoUpdateTime[key] = DateTime.Now;
             SetVideoSignalState(item, false);
         }
@@ -1417,6 +1418,17 @@ namespace LibVLCSharpLg
             {
                 try
                 {
+                    // 必须先停止播放器再释放 Media，否则 libvlc 后台解码线程仍可能引用旧 Media 导致原生崩溃
+                    try
+                    {
+                        if (videoItem.Player != null && videoItem.Player.IsPlaying)
+                        {
+                            videoItem.Player.Stop();
+                        }
+                    }
+                    catch (Exception ex) { logger.Warn($"重启前停止播放器失败: {ex.Message}"); }
+                    videoItem.IsPlaying = false;
+
                     var oldMedia = videoItem.Media;
                     videoItem.Media = null;
                     try { oldMedia?.Dispose(); } catch { }
@@ -1920,7 +1932,7 @@ namespace LibVLCSharpLg
             var key = VideoKey(videoItem);
             _lastVideoUpdateTime[key] = DateTime.Now;
             _consecutiveFailures[key] = 0;
-            _isolatedAt.Remove(key);
+            _isolatedAt.TryRemove(key, out _);
         }
 
         /// <summary>

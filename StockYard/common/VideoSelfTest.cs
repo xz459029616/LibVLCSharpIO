@@ -1,10 +1,12 @@
 using LibVLCSharp.Shared;
+using StockYard.common;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -58,6 +60,7 @@ namespace LibVLCSharpLg.common
             Check("大华/海康云台命令映射与缺 SDK 故障隔离", TestPtzCommandMappingAndIsolation);
             Check("中控平台窗体暗色风格、多选厂商表与无 SDK 加载", TestPtzFormInitialization);
             Check("操作说明内容与设置/中控平台问号入口", TestOperationHelp);
+            Check("长稳加固：并发状态集合/Redis连接池/播放器释放/云台停止保护", TestLongRunHardening);
 
             Log(string.Format("=== 自测完成：通过 {0}，失败 {1} ===", _passed, _failed));
             var reportPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "selftest_result.txt");
@@ -1023,6 +1026,44 @@ namespace LibVLCSharpLg.common
             Assert(typeof(MainWindow).GetField("HelpButton", fieldFlags) == null, "主界面不应保留多余的操作说明按钮");
             Assert(typeof(SettingsWindow).GetField("HelpButton", fieldFlags) != null, "设置窗口缺少右上角问号入口");
             Assert(typeof(HelpWindow).GetMethod("SelectSection") != null, "操作说明弹窗缺少页签定位方法");
+        }
+
+        private static void TestLongRunHardening()
+        {
+            const System.Reflection.BindingFlags flags =
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+
+            // 1) 播放健康状态必须由并发集合承载，防止 UI 线程与 VLC 回调并发写坏 Dictionary
+            Assert(typeof(MainWindow).GetField("_lastVideoUpdateTime", flags)?.FieldType ==
+                   typeof(System.Collections.Concurrent.ConcurrentDictionary<string, DateTime>),
+                "视频活动时间戳集合不是并发安全集合");
+            Assert(typeof(MainWindow).GetField("_consecutiveFailures", flags)?.FieldType ==
+                   typeof(System.Collections.Concurrent.ConcurrentDictionary<string, int>),
+                "视频连续失败计数集合不是并发安全集合");
+            Assert(typeof(MainWindow).GetField("_isolatedAt", flags)?.FieldType ==
+                   typeof(System.Collections.Concurrent.ConcurrentDictionary<string, DateTime>),
+                "视频隔离时间戳集合不是并发安全集合");
+
+            // 2) Redis 必须每次从连接池取独立客户端，避免多线程共用连接与离线连接永久污染
+            var executeMethods = typeof(RedisBase).GetMethods(flags).Where(m => m.Name == "Execute").ToList();
+            Assert(executeMethods.Any(m => m.IsGenericMethodDefinition) &&
+                   executeMethods.Any(m => !m.IsGenericMethodDefinition),
+                "RedisBase 缺少连接池线程安全执行入口");
+            Assert(typeof(RedisString).GetMethod("Get", new[] { typeof(string) }) != null &&
+                   typeof(RedisString).GetMethod("Set", new[] { typeof(string), typeof(string) }) != null,
+                "RedisString 读写入口缺失");
+            // 3) 球机按住方向键切换/关闭时必须主动发送停止命令
+            Assert(typeof(RealPlayAndPTZD).GetField("_activePtzAction", flags) != null &&
+                   typeof(RealPlayAndPTZD).GetMethod("StopActivePtz", flags) != null,
+                "中控平台缺少云台持续动作停止保护");
+
+            // 4) 全局异常兜底 App 真正参与启动（命名空间一致），心跳互斥体复用与日志节流
+            Assert(typeof(LibVLCSharpIOT.App).GetField("_heartbeatMutex", flags) != null, "心跳互斥体未复用");
+            Assert(Assembly.GetExecutingAssembly().GetType("LibVLCSharpLg.App") == null,
+                "App.xaml 与 App.xaml.cs 命名空间不一致，导致异常兜底代码未生效");
+            Assert(typeof(CameraSchedulerService).GetMethod("WarnStatusThrottled", flags) != null,
+                "大机状态告警未做节流");
         }
     }
 }

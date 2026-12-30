@@ -20,28 +20,28 @@ namespace StockYard.common
         /// </summary>
         public static bool Set(string key, string value)
         {
-            return RedisBase.Core.Set<string>(key, value);
+            return RedisBase.Execute(c => c.Set<string>(key, value));
         }
         /// <summary>
         /// 设置key的value并设置过期时间
         /// </summary>
         public static bool Set(string key, string value, DateTime dt)
         {
-            return RedisBase.Core.Set<string>(key, value, dt);
+            return RedisBase.Execute(c => c.Set<string>(key, value, dt));
         }
         /// <summary>
         /// 设置key的value并设置过期时间
         /// </summary>
         public static bool Set(string key, string value, TimeSpan sp)
         {
-            return RedisBase.Core.Set<string>(key, value, sp);
+            return RedisBase.Execute(c => c.Set<string>(key, value, sp));
         }
         /// <summary>
         /// 设置多个key/value
         /// </summary>
         public static void Set(Dictionary<string, string> dic)
         {
-            RedisBase.Core.SetAll(dic);
+            RedisBase.Execute(c => c.SetAll(dic));
         }
 
         #endregion
@@ -51,7 +51,7 @@ namespace StockYard.common
         /// </summary>
         public static long Append(string key, string value)
         {
-            return RedisBase.Core.AppendTo(key, value);
+            return RedisBase.Execute(c => c.AppendTo(key, value));
         }
         #endregion
         #region 获取值
@@ -63,11 +63,11 @@ namespace StockYard.common
             string RedisVal = string.Empty;
             try
             {
-                RedisVal = RedisBase.Core.GetValue(key);
+                RedisVal = RedisBase.Execute(c => c.GetValue(key));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                logger.Error("行数:61:Methond:Get:Key" + key + ex.Message);
+                // RedisBase.Execute 已按 60 秒节流记录告警，此处不重复刷屏
             }
             return RedisVal;
         }
@@ -80,11 +80,11 @@ namespace StockYard.common
             List<string> RedisList = new List<string>();
             try
             {
-                RedisList = RedisBase.Core.GetValues(keys);
+                RedisList = RedisBase.Execute(c => c.GetValues(keys));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                logger.Error("行数:78:Methond:Get:Keys" + keys + ex.Message);
+                // RedisBase.Execute 已按 60 秒节流记录告警，此处不重复刷屏
             }
             return RedisList;
         }
@@ -96,7 +96,7 @@ namespace StockYard.common
             List<T> RedisList = new List<T>();
             try
             {
-                RedisList = RedisBase.Core.GetValues<T>(keys);
+                RedisList = RedisBase.Execute(c => c.GetValues<T>(keys));
             }
             catch (Exception ex)
             {
@@ -114,7 +114,7 @@ namespace StockYard.common
             string RedisVal = string.Empty;
             try
             {
-                RedisVal = RedisBase.Core.GetAndSetValue(key, value);
+                RedisVal = RedisBase.Execute(c => c.GetAndSetValue(key, value));
             }
             catch (Exception ex)
             {
@@ -132,7 +132,7 @@ namespace StockYard.common
             long RedisVal = 0;
             try
             {
-                RedisVal = RedisBase.Core.GetStringCount(key);
+                RedisVal = RedisBase.Execute(c => c.GetStringCount(key));
             }
             catch (Exception ex)
             {
@@ -148,7 +148,7 @@ namespace StockYard.common
             long RedisVal = 0;
             try
             {
-                RedisVal = RedisBase.Core.IncrementValue(key);
+                RedisVal = RedisBase.Execute(c => c.IncrementValue(key));
             }
             catch (Exception ex)
             {
@@ -164,7 +164,7 @@ namespace StockYard.common
             double RedisVal = 0;
             try
             {
-                RedisVal = RedisBase.Core.IncrementValueBy(key, count);
+                RedisVal = RedisBase.Execute(c => c.IncrementValueBy(key, count));
             }
             catch (Exception ex)
             {
@@ -180,7 +180,7 @@ namespace StockYard.common
             long RedisVal = 0;
             try
             {
-                RedisVal = RedisBase.Core.DecrementValue(key);
+                RedisVal = RedisBase.Execute(c => c.DecrementValue(key));
             }
             catch (Exception ex)
             {
@@ -199,7 +199,7 @@ namespace StockYard.common
             long RedisVal = 0;
             try
             {
-                RedisVal = RedisBase.Core.DecrementValueBy(key, count);
+                RedisVal = RedisBase.Execute(c => c.DecrementValueBy(key, count));
             }
             catch (Exception ex)
             {

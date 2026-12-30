@@ -15,92 +15,92 @@ namespace StockYard.common
         /// </summary>
         public static void LPush(string key, string value)
         {
-            RedisBase.Core.PushItemToList(key, value);
+            RedisBase.Execute(c => c.PushItemToList(key, value));
         }
         /// <summary>
         /// 从左侧向list中添加值，并设置过期时间
         /// </summary>
         public static void LPush(string key, string value, DateTime dt)
         {
-            RedisBase.Core.PushItemToList(key, value);
-            RedisBase.Core.ExpireEntryAt(key, dt);
+            RedisBase.Execute(c => c.PushItemToList(key, value));
+            RedisBase.Execute(c => c.ExpireEntryAt(key, dt));
         }
         /// <summary>
         /// 从左侧向list中添加值，设置过期时间
         /// </summary>
         public static void LPush(string key, string value, TimeSpan sp)
         {
-            RedisBase.Core.PushItemToList(key, value);
-            RedisBase.Core.ExpireEntryIn(key, sp);
+            RedisBase.Execute(c => c.PushItemToList(key, value));
+            RedisBase.Execute(c => c.ExpireEntryIn(key, sp));
         }
         /// <summary>
         /// 从左侧向list中添加值
         /// </summary>
         public static void RPush(string key, string value)
         {
-            RedisBase.Core.PrependItemToList(key, value);
+            RedisBase.Execute(c => c.PrependItemToList(key, value));
         }
         /// <summary>
         /// 从右侧向list中添加值，并设置过期时间
         /// </summary>    
         public static void RPush(string key, string value, DateTime dt)
         {
-            RedisBase.Core.PrependItemToList(key, value);
-            RedisBase.Core.ExpireEntryAt(key, dt);
+            RedisBase.Execute(c => c.PrependItemToList(key, value));
+            RedisBase.Execute(c => c.ExpireEntryAt(key, dt));
         }
         /// <summary>
         /// 从右侧向list中添加值，并设置过期时间
         /// </summary>        
         public static void RPush(string key, string value, TimeSpan sp)
         {
-            RedisBase.Core.PrependItemToList(key, value);
-            RedisBase.Core.ExpireEntryIn(key, sp);
+            RedisBase.Execute(c => c.PrependItemToList(key, value));
+            RedisBase.Execute(c => c.ExpireEntryIn(key, sp));
         }
         /// <summary>
         /// 添加key/value
         /// </summary>     
         public static void Add(string key, string value)
         {
-            RedisBase.Core.AddItemToList(key, value);
+            RedisBase.Execute(c => c.AddItemToList(key, value));
         }
         /// <summary>
         /// 添加key/value ,并设置过期时间
         /// </summary>  
         public static void Add(string key, string value, DateTime dt)
         {
-            RedisBase.Core.AddItemToList(key, value);
-            RedisBase.Core.ExpireEntryAt(key, dt);
+            RedisBase.Execute(c => c.AddItemToList(key, value));
+            RedisBase.Execute(c => c.ExpireEntryAt(key, dt));
         }
         /// <summary>
         /// 添加key/value。并添加过期时间
         /// </summary>  
         public static void Add(string key, string value, TimeSpan sp)
         {
-            RedisBase.Core.AddItemToList(key, value);
-            RedisBase.Core.ExpireEntryIn(key, sp);
+            RedisBase.Execute(c => c.AddItemToList(key, value));
+            RedisBase.Execute(c => c.ExpireEntryIn(key, sp));
         }
         /// <summary>
         /// 为key添加多个值
         /// </summary>  
         public static void Add(string key, List<string> values)
         {
-            RedisBase.Core.AddRangeToList(key, values);
+            RedisBase.Execute(c => c.AddRangeToList(key, values));
         }
         /// <summary>
         /// 为key添加多个值，并设置过期时间
         /// </summary>  
         public static void Add(string key, List<string> values, DateTime dt)
         {
-            RedisBase.Core.AddRangeToList(key, values);
-            RedisBase.Core.ExpireEntryAt(key, dt);
+            RedisBase.Execute(c => c.AddRangeToList(key, values));
+            RedisBase.Execute(c => c.ExpireEntryAt(key, dt));
         }
         /// <summary>
         /// 为key添加多个值，并设置过期时间
         /// </summary>  
         public static void Add(string key, List<string> values, TimeSpan sp)
         {
-            RedisBase.Core.AddRangeToList(key, values);
-            RedisBase.Core.ExpireEntryIn(key, sp);
+            RedisBase.Execute(c => c.AddRangeToList(key, values));
+            RedisBase.Execute(c => c.ExpireEntryIn(key, sp));
         }
         #endregion
         #region 获取值
@@ -109,21 +109,21 @@ namespace StockYard.common
         /// </summary>  
         public static long Count(string key)
         {
-            return RedisBase.Core.GetListCount(key);
+            return RedisBase.Execute(c => c.GetListCount(key));
         }
         /// <summary>
         /// 获取key包含的所有数据集合
         /// </summary>  
         public static List<string> Get(string key)
         {
-            return RedisBase.Core.GetAllItemsFromList(key);
+            return RedisBase.Execute(c => c.GetAllItemsFromList(key));
         }
         /// <summary>
         /// 获取key中下标为star到end的值集合
         /// </summary>  
         public static List<string> Get(string key, int star, int end)
         {
-            return RedisBase.Core.GetRangeFromList(key, star, end);
+            return RedisBase.Execute(c => c.GetRangeFromList(key, star, end));
         }
         #endregion
         #region 阻塞命令
@@ -132,49 +132,49 @@ namespace StockYard.common
         /// </summary>  
         public static string BlockingPopItemFromList(string key, TimeSpan? sp)
         {
-            return RedisBase.Core.BlockingDequeueItemFromList(key, sp);
+            return RedisBase.Execute(c => c.BlockingDequeueItemFromList(key, sp));
         }
         /// <summary>
         ///  阻塞命令：从list中keys的尾部移除一个值，并返回移除的值，阻塞时间为sp
         /// </summary>  
         public static ItemRef BlockingPopItemFromLists(string[] keys, TimeSpan? sp)
         {
-            return RedisBase.Core.BlockingPopItemFromLists(keys, sp);
+            return RedisBase.Execute(c => c.BlockingPopItemFromLists(keys, sp));
         }
         /// <summary>
         ///  阻塞命令：从list中keys的尾部移除一个值，并返回移除的值，阻塞时间为sp
         /// </summary>  
         public static string BlockingDequeueItemFromList(string key, TimeSpan? sp)
         {
-            return RedisBase.Core.BlockingDequeueItemFromList(key, sp);
+            return RedisBase.Execute(c => c.BlockingDequeueItemFromList(key, sp));
         }
         /// <summary>
         /// 阻塞命令：从list中keys的尾部移除一个值，并返回移除的值，阻塞时间为sp
         /// </summary>  
         public static ItemRef BlockingDequeueItemFromLists(string[] keys, TimeSpan? sp)
         {
-            return RedisBase.Core.BlockingDequeueItemFromLists(keys, sp);
+            return RedisBase.Execute(c => c.BlockingDequeueItemFromLists(keys, sp));
         }
         /// <summary>
         /// 阻塞命令：从list中key的头部移除一个值，并返回移除的值，阻塞时间为sp
         /// </summary>  
         public static string BlockingRemoveStartFromList(string keys, TimeSpan? sp)
         {
-            return RedisBase.Core.BlockingRemoveStartFromList(keys, sp);
+            return RedisBase.Execute(c => c.BlockingRemoveStartFromList(keys, sp));
         }
         /// <summary>
         /// 阻塞命令：从list中key的头部移除一个值，并返回移除的值，阻塞时间为sp
         /// </summary>  
         public static ItemRef BlockingRemoveStartFromLists(string[] keys, TimeSpan? sp)
         {
-            return RedisBase.Core.BlockingRemoveStartFromLists(keys, sp);
+            return RedisBase.Execute(c => c.BlockingRemoveStartFromLists(keys, sp));
         }
         /// <summary>
         /// 阻塞命令：从list中一个fromkey的尾部移除一个值，添加到另外一个tokey的头部，并返回移除的值，阻塞时间为sp
         /// </summary>  
         public static string BlockingPopAndPushItemBetweenLists(string fromkey, string tokey, TimeSpan? sp)
         {
-            return RedisBase.Core.BlockingPopAndPushItemBetweenLists(fromkey, tokey, sp);
+            return RedisBase.Execute(c => c.BlockingPopAndPushItemBetweenLists(fromkey, tokey, sp));
         }
         #endregion
         #region 删除
@@ -183,28 +183,28 @@ namespace StockYard.common
         /// </summary>  
         public static string PopItemFromList(string key)
         {
-            return RedisBase.Core.PopItemFromList(key);
+            return RedisBase.Execute(c => c.PopItemFromList(key));
         }
         /// <summary>
         /// 移除list中，key/value,与参数相同的值，并返回移除的数量
         /// </summary>  
         public static long RemoveItemFromList(string key, string value)
         {
-            return RedisBase.Core.RemoveItemFromList(key, value);
+            return RedisBase.Execute(c => c.RemoveItemFromList(key, value));
         }
         /// <summary>
         /// 从list的尾部移除一个数据，返回移除的数据
         /// </summary>  
         public static string RemoveEndFromList(string key)
         {
-            return RedisBase.Core.RemoveEndFromList(key);
+            return RedisBase.Execute(c => c.RemoveEndFromList(key));
         }
         /// <summary>
         /// 从list的头部移除一个数据，返回移除的值
         /// </summary>  
         public static string RemoveStartFromList(string key)
         {
-            return RedisBase.Core.RemoveStartFromList(key);
+            return RedisBase.Execute(c => c.RemoveStartFromList(key));
         }
         #endregion
         #region 其它
@@ -213,7 +213,7 @@ namespace StockYard.common
         /// </summary>  
         public static string PopAndPushItemBetweenLists(string fromKey, string toKey)
         {
-            return RedisBase.Core.PopAndPushItemBetweenLists(fromKey, toKey);
+            return RedisBase.Execute(c => c.PopAndPushItemBetweenLists(fromKey, toKey));
         }
         #endregion
     }
