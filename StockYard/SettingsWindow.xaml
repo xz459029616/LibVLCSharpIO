@@ -136,9 +136,45 @@
                 </Grid>
             </GroupBox>
 
-            <!-- 右侧：宫格模式、分段动态流、播放性能与测试流 -->
+            <!-- 右侧：项目名称、Tab 管理、宫格模式、分段动态流、播放性能与测试流 -->
             <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
+                    <GroupBox Header="项目名称与 Tab 页面">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="项目名称：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="ProjectNameBox"
+                                     ToolTip="主窗口标题名称，修改后点击“应用”长期生效"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Tab 页面数量：" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+                                <TextBox x:Name="TabCountBox" Width="52" ToolTip="1 ~ 32 个，例如 4、6、8"/>
+                                <Button x:Name="ApplyTabCountButton" Content="生成 Tab 页面"
+                                        Click="ApplyTabCountButton_Click"
+                                        ToolTip="按数量生成对应 Tab，已有页面名称与流地址保持不变"/>
+                                <TextBlock Text="个" VerticalAlignment="Center" Margin="4,0,0,0"
+                                           Foreground="#A0A0B0"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="当前 Tab 名称：" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+                                <TextBox x:Name="TabHeaderBox" Width="190"
+                                         ToolTip="修改当前选中 Tab 的显示名称"/>
+                                <Button x:Name="RenameTabButton" Content="修改名称"
+                                        Click="RenameTabButton_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </GroupBox>
+
                     <GroupBox Header="启动与宫格布局">
                         <Grid>
                             <Grid.ColumnDefinitions>

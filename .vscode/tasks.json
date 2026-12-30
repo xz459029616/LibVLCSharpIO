@@ -22,7 +22,7 @@
     },
     {
       "label": "run-wpf-selftest",
-      "detail": "运行完整自测（25 项，含设置设备名称↔流地址、按大机动态候选、逐台厂商/多选撤回/暗色风格/无缝切换、操作说明入口与365天长稳加固）",
+      "detail": "运行完整自测（28 项，含项目名称/Tab 名称与动态数量持久化、App.config 密码验证、设备名称↔流地址、按大机动态候选、逐台厂商/多选撤回与365天长稳加固）",
       "type": "process",
       "command": "${workspaceFolder}\\StockYard\\bin\\Debug\\LibVLCSharpIOT.exe",
       "args": ["--selftest"],

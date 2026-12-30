@@ -27,6 +27,7 @@ namespace LibVLCSharpLg
 
         private VideoSettings _working;
         private readonly string _currentTabKey;
+        private string _selectedTabKey;
         private bool _loading = true;
         private readonly List<TextBox> _cellBoxes = new List<TextBox>();
         private readonly List<TextBox> _cellNameBoxes = new List<TextBox>();
@@ -54,13 +55,13 @@ namespace LibVLCSharpLg
             _loading = true;
             try
             {
-                var tabHeaders = _working.Tabs.Select(t => t.Header).ToList();
-                TabSelector.ItemsSource = tabHeaders;
-                DefaultTabCombo.ItemsSource = tabHeaders;
+                ProjectNameBox.Text = _working.ProjectName;
+                TabCountBox.Text = _working.Tabs.Count.ToString(CultureInfo.InvariantCulture);
+                var current = _working.FindTab(_currentTabKey) ?? _working.Tabs[0];
+                _selectedTabKey = current.Key;
+                RefreshTabSelectors(current.Key);
                 LayoutModeCombo.ItemsSource = VideoLayoutEngine.GetLayoutOptions().Select(o => o.Value).ToList();
 
-                DefaultTabCombo.SelectedItem = _working.Tabs
-                    .FirstOrDefault(t => t.Key == _working.DefaultTab)?.Header;
                 LayoutModeCombo.SelectedItem = VideoLayoutEngine.GetLayoutDisplayName(_working.LayoutMode);
 
                 CustomRowsBox.Text = _working.CustomRows.ToString(CultureInfo.InvariantCulture);
@@ -83,8 +84,7 @@ namespace LibVLCSharpLg
                 RtspTcpCheck.IsChecked = _working.RtspOverTcp;
                 HardwareDecodeCheck.IsChecked = _working.HardwareDecoding;
 
-                var current = _working.FindTab(_currentTabKey) ?? _working.Tabs[0];
-                TabSelector.SelectedItem = current.Header;
+                TabHeaderBox.Text = current.Header;
                 UpdateCustomEnabled();
                 RebuildCellRows();
                 RebuildSegmentRows();
@@ -93,6 +93,24 @@ namespace LibVLCSharpLg
             {
                 _loading = false;
             }
+        }
+
+        /// <summary>按当前 Tab 列表刷新下拉框，按 Key 定位选中项（避免名称重复或改名后丢失选择）</summary>
+        private void RefreshTabSelectors(string keepTabKey)
+        {
+            var headers = _working.Tabs.Select(t => t.Header).ToList();
+            TabSelector.ItemsSource = headers;
+            DefaultTabCombo.ItemsSource = headers;
+
+            var selectedIndex = _working.Tabs.FindIndex(t => t.Key == keepTabKey);
+            if (selectedIndex < 0) selectedIndex = 0;
+            _selectedTabKey = _working.Tabs[selectedIndex].Key;
+            TabSelector.SelectedIndex = selectedIndex;
+            TabHeaderBox.Text = _working.Tabs[selectedIndex].Header;
+
+            var defaultIndex = _working.Tabs.FindIndex(t => t.Key == _working.DefaultTab);
+            DefaultTabCombo.SelectedIndex = defaultIndex >= 0 ? defaultIndex : 0;
+            TabCountBox.Text = _working.Tabs.Count.ToString(CultureInfo.InvariantCulture);
         }
 
         private VideoLayoutMode SelectedLayoutMode()
@@ -334,13 +352,61 @@ namespace LibVLCSharpLg
 
         private string SelectedTabKey()
         {
-            var header = TabSelector.SelectedItem as string;
-            return _working.Tabs.FirstOrDefault(t => t.Header == header)?.Key;
+            var index = TabSelector.SelectedIndex;
+            if (index >= 0 && index < _working.Tabs.Count)
+            {
+                _selectedTabKey = _working.Tabs[index].Key;
+            }
+            return _selectedTabKey ?? _working.Tabs[0].Key;
         }
 
         private void TabSelector_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
             if (_loading) return;
+            var key = SelectedTabKey();
+            var tab = _working.FindTab(key);
+            if (tab != null) TabHeaderBox.Text = tab.Header;
+            RebuildCellRows();
+        }
+
+        private void RenameTabButton_Click(object sender, RoutedEventArgs e)
+        {
+            var key = SelectedTabKey();
+            var tab = _working.FindTab(key);
+            if (tab == null) return;
+            CommitCellRows();
+            var header = (TabHeaderBox.Text ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(header))
+            {
+                MessageBox.Show("Tab 名称不能为空。", "配置校验", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            tab.Header = header;
+            RefreshTabSelectors(key);
+            RebuildCellRows();
+        }
+
+        private void ApplyTabCountButton_Click(object sender, RoutedEventArgs e)
+        {
+            int count;
+            if (!int.TryParse(TabCountBox.Text, out count) || count < 1 || count > VideoSettings.MaxTabCount)
+            {
+                MessageBox.Show("Tab 页面数量需为 1 ~ " + VideoSettings.MaxTabCount + " 之间的整数。",
+                    "配置校验", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            CommitCellRows();
+            var currentKey = SelectedTabKey();
+            var currentTab = _working.FindTab(currentKey);
+            if (currentTab != null)
+            {
+                var header = (TabHeaderBox.Text ?? string.Empty).Trim();
+                if (!string.IsNullOrWhiteSpace(header)) currentTab.Header = header;
+            }
+
+            _working.SetTabCount(count);
+            var keepKey = _working.FindTab(currentKey) != null ? currentKey : _working.DefaultTab;
+            RefreshTabSelectors(keepKey);
             RebuildCellRows();
         }
 
@@ -364,8 +430,8 @@ namespace LibVLCSharpLg
 
         private void UseCurrentTabButton_Click(object sender, RoutedEventArgs e)
         {
-            var header = _working.FindTab(_currentTabKey)?.Header;
-            if (header != null) DefaultTabCombo.SelectedItem = header;
+            var index = _working.Tabs.FindIndex(t => t.Key == _currentTabKey);
+            if (index >= 0) DefaultTabCombo.SelectedIndex = index;
         }
 
         private void ParseCustomFields()
@@ -451,9 +517,18 @@ namespace LibVLCSharpLg
             CommitCellRows();
             CommitSegmentRows();
 
-            var selectedHeader = DefaultTabCombo.SelectedItem as string;
-            var defaultTab = _working.Tabs.FirstOrDefault(t => t.Header == selectedHeader);
-            _working.DefaultTab = defaultTab != null ? defaultTab.Key : _working.Tabs[0].Key;
+            var projectName = (ProjectNameBox.Text ?? string.Empty).Trim();
+            _working.ProjectName = string.IsNullOrWhiteSpace(projectName)
+                ? VideoSettings.DefaultProjectName : projectName;
+
+            var currentTab = _working.FindTab(SelectedTabKey());
+            var tabHeader = (TabHeaderBox.Text ?? string.Empty).Trim();
+            if (currentTab != null && !string.IsNullOrWhiteSpace(tabHeader)) currentTab.Header = tabHeader;
+
+            var defaultIndex = DefaultTabCombo.SelectedIndex;
+            _working.DefaultTab = defaultIndex >= 0 && defaultIndex < _working.Tabs.Count
+                ? _working.Tabs[defaultIndex].Key
+                : _working.Tabs[0].Key;
 
             _working.LayoutMode = SelectedLayoutMode();
             ParseCustomFields();

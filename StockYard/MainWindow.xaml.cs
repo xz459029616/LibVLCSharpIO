@@ -186,8 +186,9 @@ namespace LibVLCSharpLg
                 this.opcClientD4 = new OpcClient(this.opcUrlD4);
                 this.opcClientD5 = new OpcClient(this.opcUrlD5);
 
-                // 加载持久化设置（默认启动 Tab / 流地址 / 宫格布局）
+                // 加载持久化设置（项目名称 / 默认启动 Tab / 流地址 / 宫格布局）
                 _videoSettings = VideoSettings.Load();
+                Title = _videoSettings.ProjectName;
                 _layoutSpec = VideoLayoutEngine.Build(_videoSettings);
 
                 // 初始化LibVLC核心
@@ -1523,32 +1524,17 @@ namespace LibVLCSharpLg
         /// <exception cref="NotImplementedException"></exception>
         private object ConvertFomartTabName(int v)
         {
-            var name = string.Empty;
             try
             {
-                switch (v)
-                {
-                    case 2:
-                        name = "2#堆取料机";
-                        break;
-                    case 3:
-                        name = "3#堆取料机";
-                        break;
-                    case 4:
-                        name = "4#堆取料机";
-                        break;
-                    case 5:
-                        name = "5#堆取料机";
-                        break;
-                    default:
-                        break;
-                }
+                var tab = _videoSettings?.FindTab("DjSpZxDQ" + v);
+                if (tab != null && !string.IsNullOrWhiteSpace(tab.Header)) return tab.Header;
+                return v + "#堆取料机";
             }
             catch (Exception ex)
             {
                 logger.Error($"ConvertFomartTabName: {ex}");
+                return string.Empty;
             }
-            return name;
         }
 
         /// <summary>
@@ -2019,6 +2005,7 @@ namespace LibVLCSharpLg
         {
             try
             {
+                if (!AppPassword.TryShowLogin(this)) return;
                 var window = new SettingsWindow(_videoSettings, _currentTabKey)
                 {
                     Owner = this
@@ -2054,6 +2041,7 @@ namespace LibVLCSharpLg
                 RunningTabControl.SelectionChanged -= OnTabSelectionChanged;
                 _videoSettings = settings;
                 _videoSettings.Save();
+                Title = _videoSettings.ProjectName;
                 _layoutSpec = VideoLayoutEngine.Build(_videoSettings);
                 _consecutiveFailures.Clear();
                 _isolatedAt.Clear();

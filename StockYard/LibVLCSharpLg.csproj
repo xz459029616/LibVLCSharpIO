@@ -185,6 +185,7 @@
     <Compile Include="common\PtzCommandMapper.cs" />
     <Compile Include="common\PtzControllers.cs" />
     <Compile Include="common\OperationHelp.cs" />
+    <Compile Include="common\AppPassword.cs" />
     <Compile Include="entity\BaseMaterial.cs" />
     <Compile Include="entity\BasePile.cs" />
     <Compile Include="entity\LoginUser.cs" />
@@ -198,6 +199,9 @@
     </Compile>
     <Compile Include="HelpWindow.xaml.cs">
       <DependentUpon>HelpWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="PasswordDialog.xaml.cs">
+      <DependentUpon>PasswordDialog.xaml</DependentUpon>
     </Compile>
     <Compile Include="dto\Response.cs" />
     <Compile Include="RealPlayAndPTZD.cs">
@@ -219,6 +223,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="HelpWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="PasswordDialog.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

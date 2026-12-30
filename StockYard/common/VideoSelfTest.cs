@@ -61,6 +61,9 @@ namespace LibVLCSharpLg.common
             Check("中控平台窗体暗色风格、多选厂商表与无 SDK 加载", TestPtzFormInitialization);
             Check("操作说明内容与设置/中控平台问号入口", TestOperationHelp);
             Check("长稳加固：并发状态集合/Redis连接池/播放器释放/云台停止保护", TestLongRunHardening);
+            Check("项目名称与 Tab 名称可修改并持久化（默认名称与标题同步）", TestProjectAndTabNameEditing);
+            Check("动态 Tab 页面数量（4→6→8→3）生成、地址初始化与持久化", TestDynamicTabCount);
+            Check("设置登录密码验证：默认 Stock@2026 与 App.config 实时同步", TestSettingsPasswordGate);
 
             Log(string.Format("=== 自测完成：通过 {0}，失败 {1} ===", _passed, _failed));
             var reportPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "selftest_result.txt");
@@ -1064,6 +1067,134 @@ namespace LibVLCSharpLg.common
                 "App.xaml 与 App.xaml.cs 命名空间不一致，导致异常兜底代码未生效");
             Assert(typeof(CameraSchedulerService).GetMethod("WarnStatusThrottled", flags) != null,
                 "大机状态告警未做节流");
+        }
+
+        private static void TestProjectAndTabNameEditing()
+        {
+            Assert(VideoSettings.DefaultProjectName == "涟钢料场视频监控", "默认项目名称不符");
+            var defaults = VideoSettings.CreateDefault();
+            Assert(defaults.ProjectName == "涟钢料场视频监控", "默认配置未带出项目名称");
+            Assert(defaults.Tabs.Count == 4 &&
+                   defaults.Tabs.Select(t => t.Header).SequenceEqual(new[]
+                   {
+                       "2#堆取料机", "3#堆取料机", "4#堆取料机", "5#堆取料机"
+                   }),
+                "默认 Tab 名称不符");
+
+            var path = Path.Combine(Path.GetTempPath(), "vlc_names_" + Guid.NewGuid().ToString("N") + ".xml");
+            try
+            {
+                defaults.ProjectName = "涟钢新料场监控";
+                defaults.Tabs[0].Header = "1号大机主画面";
+                defaults.Tabs[1].Header = "7#堆取料机";
+                defaults.Save(path);
+                var reloaded = VideoSettings.Load(path);
+                Assert(reloaded.ProjectName == "涟钢新料场监控", "项目名称未持久化");
+                Assert(reloaded.Tabs[0].Header == "1号大机主画面" &&
+                       reloaded.Tabs[1].Header == "7#堆取料机",
+                    "Tab 名称未持久化");
+
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+                var window = new SettingsWindow(reloaded, reloaded.Tabs[0].Key);
+                var projectBox = typeof(SettingsWindow).GetField("ProjectNameBox", flags)
+                    ?.GetValue(window) as System.Windows.Controls.TextBox;
+                var headerBox = typeof(SettingsWindow).GetField("TabHeaderBox", flags)
+                    ?.GetValue(window) as System.Windows.Controls.TextBox;
+                var countBox = typeof(SettingsWindow).GetField("TabCountBox", flags)
+                    ?.GetValue(window) as System.Windows.Controls.TextBox;
+                Assert(projectBox != null && projectBox.Text == "涟钢新料场监控", "设置窗口未带出项目名称");
+                Assert(headerBox != null && headerBox.Text == "1号大机主画面", "设置窗口未带出当前 Tab 名称");
+                Assert(countBox != null && countBox.Text == "4", "设置窗口未带出 Tab 页面数量");
+                window.Close();
+            }
+            finally
+            {
+                try { if (File.Exists(path)) File.Delete(path); } catch { }
+            }
+        }
+
+        private static void TestDynamicTabCount()
+        {
+            var settings = VideoSettings.CreateDefault();
+            Assert(settings.Tabs.Count == 4, "默认应为 4 个 Tab");
+            var cellCount = VideoLayoutEngine.Build(settings).VideoCount;
+            var firstHeader = settings.Tabs[0].Header;
+            var firstUrl = settings.Tabs[0].CellUrls[0];
+
+            settings.SetTabCount(6);
+            Assert(settings.Tabs.Count == 6, "动态扩展 6 个 Tab 失败");
+            Assert(settings.Tabs[0].Header == firstHeader && settings.Tabs[0].CellUrls[0] == firstUrl,
+                "扩展时丢失已有 Tab 配置");
+            Assert(settings.Tabs.Select(t => t.Key).Distinct().Count() == 6, "新增 Tab Key 重复");
+            Assert(settings.Tabs.All(t => t.CellUrls.Count >= cellCount), "新增 Tab 未初始化逐条宫格地址");
+            Assert(settings.Tabs[4].Key == "DjSpZxDQ6" && settings.Tabs[5].Key == "DjSpZxDQ7",
+                "新增 Tab 大机编号不匹配");
+
+            settings.SetTabCount(8);
+            Assert(settings.Tabs.Count == 8, "动态扩展 8 个 Tab 失败");
+            settings.SetTabCount(3);
+            Assert(settings.Tabs.Count == 3 && settings.Tabs.Any(t => t.Key == settings.DefaultTab),
+                "裁剪 Tab 后默认启动 Tab 无效");
+
+            var path = Path.Combine(Path.GetTempPath(), "vlc_tabs_" + Guid.NewGuid().ToString("N") + ".xml");
+            try
+            {
+                settings.Tabs[0].Header = "自定义1#大机";
+                settings.Save(path);
+                var reloaded = VideoSettings.Load(path);
+                Assert(reloaded.Tabs.Count == 3 && reloaded.Tabs[0].Header == "自定义1#大机",
+                    "动态 Tab 数量与名称未持久化");
+            }
+            finally
+            {
+                try { if (File.Exists(path)) File.Delete(path); } catch { }
+            }
+
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            var fresh = VideoSettings.CreateDefault();
+            var window = new SettingsWindow(fresh, fresh.DefaultTab);
+            var countBox = typeof(SettingsWindow).GetField("TabCountBox", flags)
+                ?.GetValue(window) as System.Windows.Controls.TextBox;
+            Assert(countBox != null, "设置窗口缺少 Tab 数量输入框");
+            countBox.Text = "6";
+            var handler = typeof(SettingsWindow).GetMethod("ApplyTabCountButton_Click", flags);
+            Assert(handler != null, "设置窗口缺少生成 Tab 页面按钮");
+            handler.Invoke(window, new object[] { handler, new System.Windows.RoutedEventArgs() });
+            var working = typeof(SettingsWindow).GetField("_working", flags)?.GetValue(window) as VideoSettings;
+            Assert(working != null && working.Tabs.Count == 6, "设置窗口生成 Tab 页面未生效");
+            window.Close();
+        }
+
+        private static void TestSettingsPasswordGate()
+        {
+            Assert(AppPassword.DefaultPassword == "Stock@2026", "默认设置密码不符");
+            Assert(AppPassword.GetSettingsPassword() == "Stock@2026", "App.config 未配置默认登录密码");
+            Assert(AppPassword.Validate("Stock@2026") && !AppPassword.Validate("wrong"),
+                "默认密码校验结果不正确");
+
+            var configPath = AppDomain.CurrentDomain.SetupInformation.ConfigurationFile;
+            var original = File.ReadAllText(configPath);
+            Assert(original.Contains("VideoSettingsPassword"), "运行配置缺少 VideoSettingsPassword");
+            try
+            {
+                var changed = original.Replace(
+                    "key=\"VideoSettingsPassword\" value=\"Stock@2026\"",
+                    "key=\"VideoSettingsPassword\" value=\"Selftest@9999\"");
+                Assert(changed != original, "未能在 App.config 中找到默认密码项");
+                File.WriteAllText(configPath, changed);
+                Assert(AppPassword.GetSettingsPassword() == "Selftest@9999",
+                    "修改 App.config 后登录密码未同步");
+                Assert(AppPassword.Validate("Selftest@9999") && !AppPassword.Validate("Stock@2026"),
+                    "修改 App.config 后旧密码仍可登录");
+            }
+            finally
+            {
+                try { File.WriteAllText(configPath, original); } catch { }
+            }
+            Assert(AppPassword.GetSettingsPassword() == "Stock@2026", "恢复 App.config 后密码未还原");
+            Assert(typeof(AppPassword).GetMethod("TryShowLogin") != null &&
+                   typeof(PasswordDialog).GetProperty("IsAuthenticated") != null,
+                "设置登录弹窗入口缺失");
         }
     }
 }

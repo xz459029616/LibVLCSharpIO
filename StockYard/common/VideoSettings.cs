@@ -118,6 +118,13 @@ namespace LibVLCSharpLg.common
         public const string FileName = "VideoSettings.xml";
         /// <summary>随程序部署的下一项目默认模板；存在时优先于内置的现场地址</summary>
         public const string TemplateFileName = "VideoSettings.default.xml";
+        /// <summary>主窗口默认项目名称，可在设置中修改并持久化</summary>
+        public const string DefaultProjectName = "涟钢料场视频监控";
+        /// <summary>动态 Tab 数量上限</summary>
+        public const int MaxTabCount = 32;
+
+        /// <summary>主窗口显示的项目名称（设置中可修改，确认后长期沿用）</summary>
+        public string ProjectName { get; set; } = DefaultProjectName;
         public const string DefaultDynamicTemplate =
             "rtsp://system:Admin%40123@10.30.31.13:9090/dss/monitor/param?cameraid=1000004%24{0}&substream=1";
 
@@ -342,9 +349,23 @@ namespace LibVLCSharpLg.common
         /// </summary>
         public void Normalize()
         {
+            if (string.IsNullOrWhiteSpace(ProjectName)) ProjectName = DefaultProjectName;
+            else ProjectName = ProjectName.Trim();
+
             if (Tabs == null || Tabs.Count == 0)
             {
                 Tabs = CreateDefault().Tabs;
+            }
+            if (Tabs.Count > MaxTabCount) Tabs.RemoveRange(MaxTabCount, Tabs.Count - MaxTabCount);
+            var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var tab in Tabs)
+            {
+                if (tab == null) continue;
+                if (string.IsNullOrWhiteSpace(tab.Key) || !seenKeys.Add(tab.Key))
+                {
+                    tab.Key = "DjSpZxDQ" + GetNextAvailableMachineNo(Tabs, seenKeys);
+                    seenKeys.Add(tab.Key);
+                }
             }
             if (string.IsNullOrWhiteSpace(DefaultTab) || !Tabs.Any(t => t.Key == DefaultTab))
             {
@@ -483,6 +504,69 @@ namespace LibVLCSharpLg.common
         public VideoTabSettings FindTab(string key)
         {
             return Tabs.FirstOrDefault(t => string.Equals(t.Key, key, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>找出下一个未占用的大机编号（Tab Key 采用 DjSpZxDQ{编号}）</summary>
+        public static int GetNextAvailableMachineNo(
+            IEnumerable<VideoTabSettings> tabs = null, HashSet<string> extraUsedKeys = null)
+        {
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (tabs != null)
+            {
+                foreach (var tab in tabs)
+                {
+                    if (tab != null && !string.IsNullOrWhiteSpace(tab.Key)) used.Add(tab.Key);
+                }
+            }
+            if (extraUsedKeys != null)
+            {
+                foreach (var key in extraUsedKeys) used.Add(key);
+            }
+            for (int n = 2; n < 1000; n++)
+            {
+                if (!used.Contains("DjSpZxDQ" + n)) return n;
+            }
+            return 1000;
+        }
+
+        /// <summary>按当前宫格数量创建一个新 Tab（默认名称 {编号}#堆取料机）</summary>
+        public static VideoTabSettings CreateNewTab(int machineNo, int cellCount)
+        {
+            var tab = new VideoTabSettings
+            {
+                Key = "DjSpZxDQ" + machineNo,
+                Header = machineNo + "#堆取料机",
+                CellUrls = new List<string>(),
+                CellNames = new List<string>()
+            };
+            for (int i = 0; i < Math.Max(1, cellCount); i++)
+            {
+                tab.CellUrls.Add(string.Empty);
+                tab.CellNames.Add(DeriveCameraName(tab.Key, i, string.Empty));
+            }
+            return tab;
+        }
+
+        /// <summary>
+        /// 按指定数量生成/裁剪 Tab 页面：保留已有 Tab 的名称与流地址，
+        /// 新增页面自动使用未占用的大机编号并初始化对应数量的空地址，确认后一直沿用
+        /// </summary>
+        public void SetTabCount(int count)
+        {
+            count = Math.Max(1, Math.Min(MaxTabCount, count));
+            if (Tabs == null) Tabs = new List<VideoTabSettings>();
+            var videoCount = VideoLayoutEngine.Build(this, false).VideoCount;
+            while (Tabs.Count < count)
+            {
+                var machineNo = GetNextAvailableMachineNo(Tabs);
+                Tabs.Add(CreateNewTab(machineNo, videoCount));
+            }
+            if (Tabs.Count > count) Tabs.RemoveRange(count, Tabs.Count - count);
+            if (!Tabs.Any(t => string.Equals(t.Key, DefaultTab, StringComparison.OrdinalIgnoreCase)))
+            {
+                DefaultTab = Tabs[0].Key;
+            }
+            Normalize();
         }
 
         /// <summary>从 RTSP 地址推导默认设备名称；现场可在设置中修改为任意易识别名称</summary>
