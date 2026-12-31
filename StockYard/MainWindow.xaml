@@ -98,10 +98,10 @@
     </Window.Resources>
 
     <Grid>
-        <!-- 视频联动设置按钮 -->
-        <Button x:Name="SettingsButton"
-                Content="设置"
-                Click="SettingsButton_Click"
+        <!-- 缩小窗口按钮 -->
+        <Button x:Name="ShrinkWindowButton" 
+                Content="缩小窗口" 
+                Click="ShrinkWindowButton_Click"
                 Style="{StaticResource ToggleButtonStyle}"
                 HorizontalAlignment="Right"
                 Margin="0,3,175,0"
@@ -112,7 +112,7 @@
                Content="当前大机:"
                HorizontalAlignment="Right"
                 Margin="0,5,180,0"
-                VerticalAlignment="Top"
+               VerticalAlignment="Top"
                FontSize="15"
                Panel.ZIndex="100"
                />-->
@@ -124,10 +124,10 @@
                 Margin="0,3,90,0"
                 Cursor="Hand"
                 VerticalAlignment="Top" Panel.ZIndex="100"/>
-        <!-- 缩小窗口按钮 -->
-        <Button x:Name="ShrinkWindowButton" 
-                Content="缩小窗口" 
-                Click="ShrinkWindowButton_Click"
+        <!-- 视频联动设置按钮（放在最后，即最右侧） -->
+        <Button x:Name="SettingsButton"
+                Content="设置"
+                Click="SettingsButton_Click"
                 Style="{StaticResource ToggleButtonStyle}"
                 HorizontalAlignment="Right"
                 Margin="0,3,5,0"
